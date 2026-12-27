@@ -1,0 +1,6 @@
+node_modules/
+_site/
+.claude/
+.env
+vendor/mediapipe/*.wasm
+vendor/mediapipe/*.task

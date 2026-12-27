@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Mini Quest OS Ultimate</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="description" content="Realidade mista no iPhone: mãos virtuais 3D, jogos, cinema e janelas flutuantes.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mini Quest">
+<meta name="theme-color" content="#05070d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<link rel="modulepreload" href="vendor/three.module.min.js">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="web" hidden><iframe id="frame" title="Site aberto no navegador virtual" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" referrerpolicy="no-referrer"></iframe></div>
+<video id="cam" playsinline muted autoplay></video>
+<button id="exit" aria-label="Sair do modo VR"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+<div id="rot"><svg viewBox="0 0 24 24"><rect x="2.500" y="7" width="19" height="10" rx="2"/><path d="M5.500 12h.01"/></svg><p>Deite o iPhone para usar o VR Box</p></div>
+<main id="start">
+  <div class="box">
+    <img src="assets/icon-192.png" alt="" width="88" height="88">
+    <h1>Mini Quest OS</h1>
+    <p class="lead">Realidade mista no seu iPhone, com mãos virtuais, jogos e cinema.</p>
+    <div class="acts">
+      <button id="go" class="pri" disabled>Carregando…</button>
+      <button id="govr">Entrar com VR Box</button>
+      <button id="gotouch">Só toque, sem câmera</button>
+      <button id="goar" hidden>Headset: realidade mista</button>
+      <button id="goxr" hidden>Headset: realidade virtual</button>
+    </div>
+    <p id="msg" role="status"></p>
+    <p class="fine">A câmera é processada no próprio aparelho. Nenhuma imagem é enviada.</p>
+  </div>
+</main>
+<input id="file" type="file" accept="video/*" hidden>
+<noscript>Ative o JavaScript para usar o Mini Quest OS.</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
