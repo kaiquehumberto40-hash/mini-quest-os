@@ -92,3 +92,7 @@ test('polegar: encostar no lado do indicador clica; polegar já encostado não',
   g = undefined; assert.equal(run([1, 1, 1, 1]).pinching, false); g = undefined; assert.equal(run([0, 0.5, 1], false).pinching, false);
 });
 test('fechar a mão não vira clique do polegar', () => { let g; for (const c of [0, 0.3, 0.6, 1, 1]) g = classify(synthPose({ curl: [c, c, c, c, c] }), g); assert.notEqual(g.tap, true); assert.equal(g.name, 'fechada'); });
+test('pinça tremida e aberta devagar dá um clique só, nunca dois', () => {
+  let s = 7; const R = () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648 - 0.5; }, path = [0, 0, 0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1, 1, 1, 0.85, 0.7, 0.55, 0.4, 0.25, 0.1, 0, 0, 0];
+  for (let n = 0; n < 300; n++) { let g, k = 0, on = false; for (const pinch of path) { g = classify(synthPose({ curl: [0.2, 0.55, 1, 1, 1], pinch }).map(q => ({ x: q.x + R() * 0.003, y: q.y + R() * 0.003, z: q.z + R() * 0.014 })), g); if (g.pinching && !on) k++; on = g.pinching; } assert.equal(k, 1); }
+});

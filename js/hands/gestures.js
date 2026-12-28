@@ -23,13 +23,17 @@ export function classify(p, prev = newGesture(), sens = 0.5, thumb = true) {
   // No punho e na mão de lado o polegar encosta no meio do indicador, não na ponta.
   const indexOut = dist(p[8], p[5]) / s > 0.36 && ratio < gap(6), quick = prev.hi - ratio > 0.28 && ratio < on + 0.12;
   g.hi = Math.max(ratio, prev.hi - 0.04);
+  // Ao soltar, os dedos ainda estão perto: só clica de novo se abrirem de verdade ou voltarem a fechar (evita clique duplo).
+  const held = !prev.pinching && prev.low > 0 && ratio < off && ratio > prev.low - 0.1;
   // Toque do polegar em qualquer ponto do indicador ou do médio. Só vale se ele estava longe e encostou agora.
   g.side = Math.min(toSeg(p[4], p[5], p[6]), toSeg(p[4], p[6], p[7]), toSeg(p[4], p[7], p[8]), toSeg(p[4], p[10], p[11]), toSeg(p[4], p[11], p[12])) / s;
   g.sideHi = Math.max(g.side, (prev.sideHi || 0) - 0.03); const tap = thumb && ext[1] > 0.6 && Math.abs(ext[1] - (prev.ext?.[1] ?? 0)) < 0.2 && g.side < 0.13 + 0.1 * sens && g.sideHi - g.side > 0.2;
-  g.pinching = prev.pinching ? ratio < off && !(curled === 4 && ext[1] < 0.2) && !(ratio > prev.min + 0.2 && ratio > on * 0.85) : !prev.fist && indexOut && (ratio < on || quick);
+  g.pinching = prev.pinching ? ratio < off && !(curled === 4 && ext[1] < 0.2) && !(ratio > prev.min + 0.2 && ratio > on * 0.85) : !prev.fist && indexOut && !held && (ratio < on || quick);
   g.tap = prev.tap ? g.side < Math.max(0.3, prev.side0 + 0.14) : !prev.pinching && !g.pinching && !prev.fist && tap; g.side0 = prev.tap ? Math.min(prev.side0, g.side) : g.side;
-  if (g.tap) g.pinching = true; else if (prev.tap) { g.pinching = false; g.sideHi = g.side; }
+  if (g.tap) g.pinching = true; else if (prev.tap) g.pinching = false;
+  if (g.pinching || prev.pinching) g.sideHi = g.side; // depois de um clique, o polegar precisa se afastar antes de valer outro toque
   g.min = g.pinching ? Math.min(ratio, prev.pinching ? prev.min : 1) : 1; if (prev.pinching && !g.pinching) g.hi = ratio;
+  g.low = g.pinching ? 0 : prev.pinching ? ratio : held ? Math.max(prev.low, ratio) : 0;
   g.fist = !g.pinching && (prev.fist ? curled >= 3 : curled === 4);
   g.pinch = Math.max(0, Math.min(1, 1 - (ratio - on) / 0.55));
   if (g.tap) g.pinch = 1;
