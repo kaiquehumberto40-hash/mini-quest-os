@@ -5,7 +5,7 @@ export const DEFAULTS = {
   accent: '#3d8bff', theme: 'noite', handSkin: 'holo', world: 'quarto', passthrough: true,
   stereo: false, ipd: 0.063, lensK: 0.22, lensShift: 0, eyeFov: 74, brightness: 1,
   volume: 0.8, sfx: 0.8, music: 0.45, ambience: true,
-  handsOn: true, swapHands: false, pinchSens: 0.5, engine: 'auto', guideHand: false,
+  handsOn: true, swapHands: false, pinchSens: 0.5, engine: 'auto', thumbTap: true, guideHand: false,
   camLens: 'main', camFov: 66, camFovUltra: 100, dwell: true, quality: 'auto', notifications: true,
   windowScale: 1, pins: ['store', 'cinema', 'browser', 'cube', 'sandbox', 'settings'],
   home: ['store', 'cube', 'handball', 'space', 'sandbox', 'cinema', 'browser', 'solar', 'paint', 'settings'],

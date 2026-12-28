@@ -81,9 +81,15 @@ export class Engine {
 
   setVideo(video, front) {
     this.video = video; this.frontCam = !!front;
-    this.pt.material.uniforms.map.value?.dispose?.();
-    if (video) { const t = new THREE.VideoTexture(video); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; this.pt.material.uniforms.map.value = t; }
+    this.live?.dispose(); this.live = null; this.synced = false; this.pt.material.uniforms.map.value = null;
+    if (video) { const t = new THREE.VideoTexture(video); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; this.pt.material.uniforms.map.value = this.live = t; }
     this.resize();
+  }
+  /** Mostra o quadro da câmera em que as mãos foram lidas; sem mãos (null), volta ao vídeo ao vivo. */
+  showFrame(cv) {
+    const u = this.pt.material.uniforms.map; if (!cv) { if (this.synced) { this.synced = false; u.value = this.live; } return; }
+    if (this.still?.image.width !== cv.width || this.still?.image.height !== cv.height) { this.still?.dispose(); this.still = new THREE.CanvasTexture(cv); this.still.generateMipmaps = false; this.still.minFilter = THREE.LinearFilter; }
+    this.still.image = cv; this.still.needsUpdate = true; u.value = this.still; this.synced = true;
   }
   resize() {
     if (this.xrMode) return;

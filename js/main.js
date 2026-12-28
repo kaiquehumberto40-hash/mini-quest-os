@@ -20,7 +20,7 @@ class OS {
     this.camera.onchange = () => { this.engine.setVideo(this.camera.on ? this.camera.video : null, this.camera.front); this.world.sync(); this.changed(); if (this.camera.error) this.notify('Câmera', this.camera.error, { icon: 'cam', force: true }); };
     on('system-gesture', () => { if (this.immersive || this.windows.visible.length) this.shell.goHome(); else this.launch('store'); });
     on('hands', (s) => { this.changed(); if (s === 'ativo') this.notify('Mãos prontas', 'Junte polegar e indicador para clicar.', { icon: 'hand' }); if (s === 'erro') this.notify('Mãos indisponíveis', 'Use toque ou olhar. ' + (this.hands.tracker.error || ''), { icon: 'hand', force: true }); });
-    on('set:camLens', () => { if (this.camera.on) this.camera.start(); }); on('set:engine', () => { const T = this.hands.tracker; T.tried = false; try { localStorage.removeItem('mqos.hands.pick'); } catch {} if (T.ready) { T.stop(); T.start(); } });
+    on('set:camLens', () => { if (this.camera.on) this.camera.start(); }); on('set:engine', () => { const T = this.hands.tracker; try { localStorage.removeItem('mqos.hands.pick2'); } catch {} if (T.ready) { T.stop(); T.start(); } });
     on('fatal', (m) => this.fatal(m)); on('xr', (s) => { document.body.classList.toggle('xr', !!s); this.world.sync(); }); on('set:stereo', (v) => { document.body.classList.toggle('stereo', v); this.wake(); });
     $('exit').addEventListener('click', () => this.engine.xrMode ? this.engine.renderer.xr.getSession()?.end() : this.setStereo(false));
   }
@@ -66,9 +66,12 @@ async function boot() {
   let entered = false;
   const enter = async (cam, stereo) => {
     if (entered) return; entered = true; initAudio(); const head = os.engine.tracker.enable(); // antes de qualquer await: o iOS exige o toque
-    set('stereo', stereo); os.started = true; $('start').classList.add('bye'); setTimeout(() => { $('start').hidden = true; }, 500); os.wake(); sfx('open'); document.body.classList.add('in');
+    set('stereo', stereo); os.wake(); sfx('open'); const show = () => { if (os.started) return; os.started = true; $('start').classList.add('bye'); setTimeout(() => { $('start').hidden = true; }, 500); document.body.classList.add('in'); }; if (!cam) show(); else for (const b of ['go', 'govr', 'gotouch']) $(b).disabled = true;
     if (await head === false && 'ontouchstart' in window) os.notify('Sensor de movimento', os.engine.tracker.status.replace(/^./, c => c.toUpperCase()) + '. Arraste a tela para olhar em volta.', { icon: 'target', force: true });
-    if (cam) { set('passthrough', settings.passthrough); if (await os.camera.start() && settings.handsOn) os.hands.tracker.start(); } else { set('passthrough', false); }
+    if (cam) { set('passthrough', settings.passthrough); $('msg').textContent = 'Permita o uso da câmera…';
+      if (await os.camera.start() && settings.handsOn) { // aquece as mãos antes de abrir: assim nada trava durante o uso
+        $('msg').textContent = 'Preparando as mãos… na primeira vez demora um pouco mais.'; await Promise.race([os.hands.tracker.start(), new Promise(r => setTimeout(r, 25000))]); }
+      show(); } else { set('passthrough', false); }
     os.world.sync(); setAmbience(os.world.ambience); setTimeout(() => os.recenter(), 500);
     if (!settings.seenIntro) { set('seenIntro', true); setTimeout(() => os.notify('Bem-vindo ao Mini Quest OS', cam ? 'Pinça clica, pinça e arrasta move.' : 'Toque clica. Arraste o vazio para olhar em volta.', { icon: 'hand' }), 1500); }
   };

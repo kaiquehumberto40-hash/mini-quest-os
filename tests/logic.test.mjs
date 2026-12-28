@@ -85,3 +85,10 @@ test('previsão: a mão a 12 leituras/s acompanha o movimento real', () => {
   assert.ok(Math.sqrt(e1 / n) < Math.sqrt(e2 / n) * 0.5, `${Math.sqrt(e1 / n)} vs ${Math.sqrt(e2 / n)}`);
 });
 test('mão parada não é projetada', () => { const m = new Motion(); for (let i = 0; i < 20; i++) m.push([i % 2 ? 0.0004 : 0, 0, 0], i / 15); assert.ok(Math.abs(m.lead(20 / 15)[0]) < 0.0005); });
+test('polegar: encostar no lado do indicador clica; polegar já encostado não', () => {
+  const pose = (k) => { const p = synthPose({ curl: [0, 0, 1, 1, 1] }), a = p[4], b = { x: p[6].x - 0.008, y: p[6].y, z: p[6].z - 0.008 }; p[4] = { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k }; return p; };
+  let g; const run = (ks, on = true) => { for (const k of ks) g = classify(pose(k), g, 0.5, on); return g; };
+  assert.equal(run([0, 0, 0.5, 1]).pinching, true); assert.equal(run([1, 1, 1]).pinching, true); assert.equal(run([0.5, 0.2, 0]).pinching, false);
+  g = undefined; assert.equal(run([1, 1, 1, 1]).pinching, false); g = undefined; assert.equal(run([0, 0.5, 1], false).pinching, false);
+});
+test('fechar a mão não vira clique do polegar', () => { let g; for (const c of [0, 0.3, 0.6, 1, 1]) g = classify(synthPose({ curl: [c, c, c, c, c] }), g); assert.notEqual(g.tap, true); assert.equal(g.name, 'fechada'); });
