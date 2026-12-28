@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { OneEuro } from '../js/hands/filters.js';
+import { OneEuro, Motion } from '../js/hands/filters.js';
 import { classify, estimateDepth } from '../js/hands/gestures.js';
 import { synthPose } from '../js/hands/pose.js';
 import { sanitize, DEFAULTS } from '../js/core/state.js';
@@ -69,3 +69,19 @@ test('navegador: endereço ou busca, sites bloqueados e perspectiva', async () =
   const q = [[10, 20], [210, 40], [190, 160], [30, 140]], m = quadMatrix(400, 300, q);
   [[0, 0], [400, 0], [400, 300], [0, 300]].forEach(([x, y], i) => { const w = m[3] * x + m[7] * y + m[15]; near((m[0] * x + m[4] * y + m[12]) / w, q[i][0], 1e-6); near((m[1] * x + m[5] * y + m[13]) / w, q[i][1], 1e-6); });
 });
+test('pinça com os outros dedos dobrados é pinça, não mão fechada', () => {
+  let g; for (const pinch of [0, 0.5, 1, 1]) g = classify(synthPose({ curl: [0.2, 0.55, 1, 1, 1], pinch }), g); assert.equal(g.name, 'pinça');
+  for (const pinch of [0.6, 0.2, 0]) g = classify(synthPose({ curl: [0.2, 0.2, 1, 1, 1], pinch }), g); assert.equal(g.pinching, false);
+});
+test('erro de profundidade entre os dedos não impede a pinça', () => {
+  const p = synthPose({ curl: [0, 0.15, 0.4, 0.5, 0.55], pinch: 1 }); p[8].z += 0.02; assert.equal(classify(p).name, 'pinça');
+});
+test('previsão: a mão a 12 leituras/s acompanha o movimento real', () => {
+  const real = t => [0.15 * Math.sin(t * 4), 0, 0], lat = 0.06, step = 1 / 12, m = new Motion(); let next = 0, q = [], old = 0, x = 0, last = 0, e1 = 0, e2 = 0, n = 0;
+  for (let t = 0; t < 6; t += 1 / 60) {
+    if (t >= next) { q.push(t); next += step; } while (q.length && q[0] + lat <= t) { last = q.shift(); m.push(real(last), last); }
+    x += (m.p[0] + m.lead(t)[0] - x) * (1 - Math.exp(-32 / 60)); old += (m.p[0] - old) * (1 - Math.exp(-26 / 60)); if (t > 1) { e1 += (x - real(t)[0]) ** 2; e2 += (old - real(t)[0]) ** 2; n++; }
+  }
+  assert.ok(Math.sqrt(e1 / n) < Math.sqrt(e2 / n) * 0.5, `${Math.sqrt(e1 / n)} vs ${Math.sqrt(e2 / n)}`);
+});
+test('mão parada não é projetada', () => { const m = new Motion(); for (let i = 0; i < 20; i++) m.push([i % 2 ? 0.0004 : 0, 0, 0], i / 15); assert.ok(Math.abs(m.lead(20 / 15)[0]) < 0.0005); });

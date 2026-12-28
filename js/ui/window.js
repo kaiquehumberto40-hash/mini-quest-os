@@ -71,7 +71,7 @@ export class Panel {
     if (s.mode === 'size') { const inv = s.q.clone().invert(), v = h.point.clone().sub(s.tl).applyQuaternion(inv).divideScalar(this.unit * this.group.scale.x); s.nw = THREE.MathUtils.clamp(v.x + 20, ...[this.min[0], this.max[0]]); s.nh = THREE.MathUtils.clamp(-v.y - 6, this.min[1], this.max[1]); this.mesh.scale.set(s.nw * this.unit, (s.nh + BAR) * this.unit, 1); this.#anchor(s, s.nw, s.nh + BAR); return; }
     if (s.mode === 'slide') { const r = this.ui.regions.find(q => q.id === s.r.id) || s.r; r.drag?.(h.x - r.fx, h.y - r.y, 'move', p); return; }
     const sc = s.r?.scroll && this.ui.scrolls[s.r.scroll];
-    if (sc && (s.mode === 'scroll' || Math.abs(h.y - s.y) > 16)) { s.mode = 'scroll'; this.ui.down = null; const d = s.ly - h.y; sc.y = THREE.MathUtils.clamp(sc.y + d, 0, sc.max); sc.v = d * 0.6 + sc.v * 0.4; this.redraw(); }
+    if (sc && (s.mode === 'scroll' || Math.abs(h.y - s.y) > (p.kind === 'hand' ? 40 : 16))) { s.mode = 'scroll'; this.ui.down = null; const d = s.ly - h.y; sc.y = THREE.MathUtils.clamp(sc.y + d, 0, sc.max); sc.v = d * 0.6 + sc.v * 0.4; this.redraw(); }
     s.lx = h.x; s.ly = h.y;
   }
   #anchor(s, w, h) { const c = new THREE.Vector3(w * this.unit / 2, -h * this.unit / 2, 0).multiplyScalar(this.group.scale.x).applyQuaternion(s.q); this.group.position.copy(s.tl).add(c); }
@@ -81,7 +81,9 @@ export class Panel {
     if (s.mode === 'size') { this.sizing = false; if (s.nw) { this.resize(s.nw, s.nh); this.#anchor(s, this.w, this.total); } sfx('drop'); return; }
     if (s.mode === 'slide') { s.r.drag(NaN, NaN, 'up', p); return; }
     if (s.mode === 'scroll') return;
-    if (h && s.r?.click && h.region?.id === s.r.id) { sfx(s.r.snd || 'click'); (h.region.click || s.r.click)(h.x - s.r.x, h.y - s.r.y); this.redraw(); }
+    // Abrir a pinça balança a mão: um pequeno desvio ainda conta como clique.
+    const same = h && (h.region?.id === s.r?.id || (p.kind === 'hand' && Math.hypot(h.x - s.x, h.y - s.y) < 70));
+    if (same && s.r?.click) { const r = this.ui.regions.find(q => q.id === s.r.id) || s.r; sfx(s.r.snd || 'click'); (r.click || s.r.click)(h.x - s.r.x, h.y - s.r.y); this.redraw(); }
   }
   /** Fim do gesto de duas mãos: a escala vira tamanho real, com o conteúdo refeito em nitidez total. */
   #commitScale() { sfx('drop'); const k = this.group.scale.x / this.sc; if (Math.abs(k - 1) < 0.02) return; this.group.scale.setScalar(this.sc); this.resize(this.w * k, this.h * k); }
@@ -96,7 +98,8 @@ export class Panel {
     this.mat.uniforms.b.value = settings.brightness; this.manip.update(dt);
     if (this.to) { const g = this.group; if (this.manip.held || this.sizing || g.position.distanceTo(this.to) < 0.002) this.to = null; else { g.position.lerp(this.to, Math.min(1, dt * 9)); g.lookAt(this.os.engine.viewPos); } }
     for (const id in this.ui.scrolls) { const s = this.ui.scrolls[id]; if (Math.abs(s.v) > 0.3 && ![...this.press.values()].some(q => q.mode === 'scroll')) { s.y = THREE.MathUtils.clamp(s.y + s.v, 0, s.max); s.v *= Math.exp(-dt * 5); this.redraw(); } }
-    if (this.dirty && this.group.visible) this.paint();
+    // Só um painel redesenhado por quadro: textura de canvas é o que mais pesa no iPhone.
+    if (this.dirty && this.group.visible) { const f = this.os.engine.frame, now = performance.now(); this.wait ??= now; if (Panel.busy !== f || now - this.wait > 90) { Panel.busy = f; this.wait = undefined; this.paint(); } }
   }
   dispose() {
     if (this.dead) return; this.dead = true; this.off.forEach(f => f()); this.timers.forEach(clearInterval); this.os.pointers.remove(this); this.group.removeFromParent(); this.tex.dispose(); this.mat.dispose(); this.mesh.geometry.dispose(); this.canvas.width = this.canvas.height = 1;

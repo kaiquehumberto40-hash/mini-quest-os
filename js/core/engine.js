@@ -88,7 +88,7 @@ export class Engine {
   resize() {
     if (this.xrMode) return;
     const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight), dpr = window.devicePixelRatio || 1;
-    this.baseRatio = Math.min(dpr, { baixa: 1, media: 1.5, alta: 2.5 }[settings.quality] || 2);
+    this.baseRatio = Math.min(dpr, { baixa: 1, media: 1.5, alta: 2.5 }[settings.quality] || (matchMedia('(pointer: coarse)').matches ? 1.6 : 2));
     this.renderer.setPixelRatio(this.baseRatio * this.ratio); this.renderer.setSize(w, h, false);
     this.w = w; this.h = h;
     this.camFovDeg = settings.camLens === 'ultra' ? settings.camFovUltra : settings.camFov;
@@ -126,8 +126,8 @@ export class Engine {
         if (settings.quality === 'auto' && !this.xrMode && !document.hidden) {
           // Se baixar não ajudar (ex.: modo de pouca energia trava em 30 fps), devolve a nitidez.
           if (this.probe && ++this.probe.n >= 4) { const p = this.probe; this.probe = null; if (this.fps < p.fps * 1.12) { this.ratio = p.ratio; this.hold = now + 60000; this.resize(); } }
-          if (this.fps < 45) { lowT++; highT = 0; } else if (this.fps >= 57) { highT++; lowT = 0; } else { lowT = highT = 0; }
-          if (lowT >= 4 && !this.probe && this.ratio > 0.55 && now > (this.hold || 0)) { this.probe = { fps: this.fps, ratio: this.ratio, n: 0 }; this.ratio = Math.max(0.55, this.ratio - 0.15); lowT = 0; this.resize(); }
+          if (this.fps < 52) { lowT++; highT = 0; } else if (this.fps >= 57) { highT++; lowT = 0; } else { lowT = highT = 0; }
+          if (lowT >= 2 && !this.probe && this.ratio > 0.55 && now > (this.hold || 0)) { this.probe = { fps: this.fps, ratio: this.ratio, n: 0 }; this.ratio = Math.max(0.55, this.ratio - 0.15); lowT = 0; this.resize(); }
           else if (highT >= 16 && this.ratio < 1) { this.ratio = Math.min(1, this.ratio + 0.06); highT = 0; this.resize(); }
         }
       }

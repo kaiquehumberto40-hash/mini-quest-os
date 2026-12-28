@@ -68,7 +68,7 @@ export class Pointers {
       if (p.dwellKey !== key) { p.dwellKey = key; p.dwell = 0; p.armed = true; }
       if (p.armed && p.awake) { p.dwell += dt / DWELL; if (p.dwell >= 1) { p.armed = p.awake = false; p.rest = null; p.dwell = 0; if (t.down?.(p, h) !== false) t.up?.(p, h); } }
     } else { p.dwell = 0; if (!t) p.dwellKey = null; }
-    p.hist.push(p.dir.clone()); if (p.hist.length > 5) p.hist.shift();
+    p.hist.push(p.dir.clone()); if (p.hist.length > 11) p.hist.shift();
   }
   #hover(p, t, h) {
     if (p.target && p.target !== t) p.target.leave?.(p);
@@ -229,7 +229,7 @@ export class Grabbable {
     const first = !this.manip.held; for (const [p, s] of this.press) if (!s.on && !s.lock) { s.on = true; this.manip.begin(p, s.pt); }
     if (first) { this.o.onGrab?.(this, [...this.press.keys()][0]); if (!this.o.silent) sfx('grab', this.obj.getWorldPosition(V())); }
   }
-  move(p) { const s = this.press.get(p); if (s && !s.on && !s.lock && (s.d.angleTo(p.dir) > 0.045 || performance.now() - s.t > 550)) this.#grab(); }
+  move(p) { const s = this.press.get(p); if (s && !s.on && !s.lock && (s.d.angleTo(p.dir) > (p.kind === 'hand' ? 0.1 : 0.045) || performance.now() - s.t > (p.kind === 'hand' ? 900 : 550))) this.#grab(); }
   up(p, h) {
     const s = this.press.get(p); this.press.delete(p); if (!s) return;
     if (!s.on) { if (h !== null) this.o.onClick?.(this, p); return; }

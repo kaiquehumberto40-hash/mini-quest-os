@@ -20,7 +20,7 @@ class OS {
     this.camera.onchange = () => { this.engine.setVideo(this.camera.on ? this.camera.video : null, this.camera.front); this.world.sync(); this.changed(); if (this.camera.error) this.notify('Câmera', this.camera.error, { icon: 'cam', force: true }); };
     on('system-gesture', () => { if (this.immersive || this.windows.visible.length) this.shell.goHome(); else this.launch('store'); });
     on('hands', (s) => { this.changed(); if (s === 'ativo') this.notify('Mãos prontas', 'Junte polegar e indicador para clicar.', { icon: 'hand' }); if (s === 'erro') this.notify('Mãos indisponíveis', 'Use toque ou olhar. ' + (this.hands.tracker.error || ''), { icon: 'hand', force: true }); });
-    on('set:camLens', () => { if (this.camera.on) this.camera.start(); }); on('set:delegate', () => { if (this.hands.tracker.ready) { this.hands.tracker.stop(); this.hands.tracker.start(); } });
+    on('set:camLens', () => { if (this.camera.on) this.camera.start(); }); on('set:engine', () => { const T = this.hands.tracker; T.tried = false; try { localStorage.removeItem('mqos.hands.pick'); } catch {} if (T.ready) { T.stop(); T.start(); } });
     on('fatal', (m) => this.fatal(m)); on('xr', (s) => { document.body.classList.toggle('xr', !!s); this.world.sync(); }); on('set:stereo', (v) => { document.body.classList.toggle('stereo', v); this.wake(); });
     $('exit').addEventListener('click', () => this.engine.xrMode ? this.engine.renderer.xr.getSession()?.end() : this.setStereo(false));
   }

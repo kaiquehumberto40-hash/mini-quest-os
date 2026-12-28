@@ -1,5 +1,5 @@
 // Cache offline. Troque VERSION ao publicar mudanças.
-const VERSION = 'mqos-1';
+const VERSION = 'mqos-2';
 const CORE = ['./', 'index.html', 'css/style.css', 'manifest.webmanifest', 'vendor/three.module.min.js', 'js/main.js', 'assets/icon-192.png'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('mqos-') && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())));

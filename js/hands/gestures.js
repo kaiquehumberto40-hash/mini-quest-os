@@ -2,7 +2,7 @@
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 const FINGERS = [[5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]];
 
-export function newGesture() { return { pinch: 0, pinching: false, fist: false, open: false, point: false, name: 'nenhum', ext: [0, 0, 0, 0, 0] }; }
+export function newGesture() { return { pinch: 0, pinching: false, ratio: 1, hi: 0, min: 1, fist: false, open: false, point: false, name: 'nenhum', ext: [0, 0, 0, 0, 0] }; }
 
 /** Soma dos cossenos das dobras → 1 dedo esticado, 0 dobrado. */
 function extension(p, [a, b, c, d]) {
@@ -11,14 +11,19 @@ function extension(p, [a, b, c, d]) {
   return Math.max(0, Math.min(1, (dot(u, v) + dot(v, w) + dot(m, u) - 0.6) / 2.1));
 }
 export function classify(p, prev = newGesture(), sens = 0.5) {
-  const s = dist(p[0], p[9]) || 1e-6, ratio = dist(p[4], p[8]) / s, on = 0.28 + 0.18 * sens, off = on + 0.17;
+  const s = dist(p[0], p[9]) || 1e-6, // A profundidade é a parte menos confiável de uma câmera só: pesa menos na distância entre os dedos.
+    gap = (i) => Math.hypot(p[4].x - p[i].x, p[4].y - p[i].y, (p[4].z - p[i].z) * 0.6) / s, ratio = gap(8), on = 0.32 + 0.2 * sens, off = on + 0.14;
   const ext = [Math.max(0, Math.min(1, (dist(p[4], p[17]) / s - 0.75) / 0.5)), ...FINGERS.map(f => extension(p, f))];
   const reach = i => dist(p[i], p[0]) / s;
   const curled = [8, 12, 16, 20].filter(i => reach(i) < 1.12).length;
   const g = { ext, ratio };
-  g.fist = prev.fist ? curled >= 3 : curled === 4;
-  const indexOut = reach(8) > 1.02;
-  g.pinching = prev.pinching ? ratio < off && !(curled === 4 && !indexOut) : ratio < on && indexOut && !g.fist;
+  // Pinça vale com os outros dedos dobrados ou não. Fecha ao encostar ou num fechamento rápido; solta ao abrir um pouco.
+  // No punho e na mão de lado o polegar encosta no meio do indicador, não na ponta.
+  const indexOut = dist(p[8], p[5]) / s > 0.36 && ratio < gap(6), quick = prev.hi - ratio > 0.28 && ratio < on + 0.12;
+  g.hi = Math.max(ratio, prev.hi - 0.04);
+  g.pinching = prev.pinching ? ratio < off && !(ratio > prev.min + 0.2 && ratio > on * 0.85) : !prev.fist && indexOut && (ratio < on || quick);
+  g.min = g.pinching ? Math.min(ratio, prev.pinching ? prev.min : 1) : 1; if (prev.pinching && !g.pinching) g.hi = ratio;
+  g.fist = !g.pinching && (prev.fist ? curled >= 3 : curled === 4);
   g.pinch = Math.max(0, Math.min(1, 1 - (ratio - on) / 0.55));
   g.point = !g.pinching && ext[1] > 0.7 && ext[2] < 0.5 && ext[3] < 0.5 && ext[4] < 0.6;
   g.open = !g.pinching && ext.slice(1).every(e => e > 0.68);
